@@ -1,0 +1,47 @@
+# Core Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Browser Automation
+playwright==1.41.0
+playwright-stealth==1.0.6
+
+# Database & Storage
+sqlalchemy==2.0.25
+aiosqlite==0.19.0
+redis==5.0.1
+aioredis==2.0.1
+
+# Network & Proxy
+aiohttp==3.9.1
+httpx==0.26.0
+python-socks==2.4.3
+
+# WebSocket & Real-time
+websockets==12.0
+python-socketio==5.11.0
+
+# Anti-detection
+faker==22.0.0
+user-agents==2.2.0
+undetected-chromedriver==3.5.5
+
+# Monitoring & Logging
+loguru==0.7.2
+prometheus-client==0.19.0
+
+# Queue Management
+celery==5.3.4
+kombu==5.3.4
+
+# Utilities
+python-dotenv==1.0.0
+cryptography==42.0.0
+pillow==10.2.0
+numpy==1.26.3
+
+# Financial & Data
+pandas==2.1.4
+openpyxl==3.1.2

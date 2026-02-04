@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Main API Service
+  api:
+    build: .
+    container_name: load_testing_api
+    ports:
+      - "8000:8000"
+    environment:
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - DATABASE_URL=sqlite+aiosqlite:///./data/platform.db
+      - REDIS_URL=redis://redis:6379
+      - HEADLESS=true
+      - MAX_CONCURRENT_SESSIONS=50
+    volumes:
+      - ./storage:/app/storage
+      - ./data:/app/data
+      - ./logs:/app/logs
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - load_testing_network
+    # Share IPC namespace for better Playwright performance
+    ipc: host
+    # Increase shared memory for browsers
+    shm_size: 2gb
+
+  # Redis for caching and queues
+  redis:
+    image: redis:7-alpine
+    container_name: load_testing_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - load_testing_network
+    command: redis-server --appendonly yes
+
+  # Celery Worker (optional, for scaling)
+  worker:
+    build: .
+    container_name: load_testing_worker
+    command: celery -A app.celery worker --loglevel=info --concurrency=10
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - HEADLESS=true
+    volumes:
+      - ./storage:/app/storage
+      - ./data:/app/data
+      - ./logs:/app/logs
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - load_testing_network
+    ipc: host
+    shm_size: 2gb
+    # Scale workers: docker-compose up --scale worker=5
+    deploy:
+      replicas: 1
+
+  # Nginx reverse proxy (optional)
+  nginx:
+    image: nginx:alpine
+    container_name: load_testing_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - load_testing_network
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  load_testing_network:
+    driver: bridge
